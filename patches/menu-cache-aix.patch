@@ -1,0 +1,46 @@
+menu-cache: portable headers, and the length of socket addresses.
+Written by Claude Code (AI), directed by okajimamas, December 2026. License: LGPL-2.1-or-later, as the changed files.
+
+diff --git a/libmenu-cache/menu-cache.c b/libmenu-cache/menu-cache.c
+index 3c0ed5e..3c7d3ad 100644
+--- a/libmenu-cache/menu-cache.c
++++ b/libmenu-cache/menu-cache.c
+@@ -35,7 +35,7 @@
+ #include <time.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
+-#include <sys/fcntl.h>
++#include <fcntl.h>
+ #include <errno.h>
+ #include <sys/wait.h>
+ 
+diff --git a/menu-cache-daemon/menu-cached.c b/menu-cache-daemon/menu-cached.c
+index 69baee7..97c5196 100644
+--- a/menu-cache-daemon/menu-cached.c
++++ b/menu-cache-daemon/menu-cached.c
+@@ -31,6 +31,7 @@
+ #include "menu-cache.h"
+ #include "version.h"
+ 
++#include <stddef.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <glib.h>
+@@ -39,7 +40,7 @@
+ #include <sys/types.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
+-#include <sys/fcntl.h>
++#include <fcntl.h>
+ #include <sys/stat.h>
+ #include <unistd.h>
+ #include <string.h>
+@@ -513,7 +514,7 @@ static void get_socket_name( char* buf, int len )
+ static gboolean socket_is_alive(struct sockaddr_un *addr)
+ {
+     int fd = socket(PF_UNIX, SOCK_STREAM, 0);
+-    socklen_t len = sizeof(sa_family_t) + strlen(addr->sun_path) + 1;
++    socklen_t len = offsetof(struct sockaddr_un, sun_path) + strlen(addr->sun_path) + 1;
+ 
+     if (fd < 0)
+     {

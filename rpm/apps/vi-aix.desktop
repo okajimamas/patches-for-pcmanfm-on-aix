@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=vi (text editor)
+Name[ja]=vi (テキスト編集)
+TryExec=/usr/bin/X11/xterm
+Exec=/usr/bin/X11/xterm -e /usr/bin/vi %f
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/csv;text/x-csrc;text/x-chdr;text/x-python;application/x-shellscript;application/json;application/xml;

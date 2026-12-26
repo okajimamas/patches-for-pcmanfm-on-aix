@@ -1,0 +1,30 @@
+PCManFM for AIX - unofficial port
+
+This package is not made, endorsed or supported by the PCManFM/LXDE authors.
+
+Upstream:  https://github.com/lxde/pcmanfm    commit 5d5859c00a94e2d05df7e645503c112f2503a45e
+           https://github.com/lxde/libfm      commit 417cebe64330d5eea0d0e0a6461c26c96573320a
+           https://github.com/lxde/menu-cache commit 70e45065178032a186a998440dd577f4f1a8b087
+Changes:   written by Claude Code (AI): the patches in this directory (socket address length, missing AIX
+           headers, search that ignores case, folder view after renaming, removal of
+           folders that are not empty)
+Added:     malloc0.c (makes malloc(0) return a pointer; MIT)
+Source:    the complete modified source, the patches and the build recipe are in
+           the matching source package (.src.rpm).
+
+Needs:     gtk3-common-unofficial (GTK 3, cairo, pango, X11, icons), and glib2,
+           gdk-pixbuf and shared-mime-info from the AIX Toolbox
+           Install with dnf from the AIX Toolbox, so that glib2, zlib and expat are
+           updated too: the versions of a fresh AIX image are too old.
+           For Japanese text: noto-sans-cjk-jp-fonts-unofficial
+           Built on AIX 7.3 TL4 for POWER9 and later. Earlier AIX levels are not
+           tested. Does not run on POWER8.
+Not included: mounting of drives, thumbnails with EXIF data, SVG icons,
+           automatic refresh when files change
+
+Start:     /opt/pcmanfm/bin/pcmanfm [folder]      (needs an X display)
+Settings:  ~/.config/pcmanfm and ~/.config/libfm (not removed with the package)
+Terminal:  xfce4-terminal-unofficial if it is installed, else xterm. To choose another one,
+           use Edit, Preferences, Advanced
+Open with: programs are found in /opt/<name>/share/applications, if a file
+           .unofficial-rpm is there

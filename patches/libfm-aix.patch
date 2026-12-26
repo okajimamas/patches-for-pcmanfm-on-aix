@@ -1,0 +1,31 @@
+libfm: search that ignores case without FNM_CASEFOLD, which AIX does not have.
+Written by Claude Code (AI), directed by okajimamas, December 2026. License: GPL-2.0-or-later, as the changed file.
+
+diff --git a/src/modules/vfs-search.c b/src/modules/vfs-search.c
+index 57a375c4..7f03d0bb 100644
+--- a/src/modules/vfs-search.c
++++ b/src/modules/vfs-search.c
+@@ -636,8 +636,23 @@ static gboolean fm_search_job_match_filename(FmVfsSearchEnumerator* priv, GFileI
+             const char* pattern = *ppattern;
+             /* FIXME: FNM_CASEFOLD is a GNU extension */
+             int flags = FNM_PERIOD;
++#ifdef FNM_CASEFOLD
+             if(priv->name_case_insensitive)
+                 flags |= FNM_CASEFOLD;
++#else
++            /* no FNM_CASEFOLD (AIX): compare case-folded copies instead */
++            if(priv->name_case_insensitive &&
++               g_utf8_validate(pattern, -1, NULL) && g_utf8_validate(name, -1, NULL))
++            {
++                char* lpattern = g_utf8_strdown(pattern, -1);
++                char* lname = g_utf8_strdown(name, -1);
++                if(fnmatch(lpattern, lname, flags) == 0)
++                    ret = TRUE;
++                g_free(lpattern);
++                g_free(lname);
++                continue;
++            }
++#endif
+             if(fnmatch(pattern, name, flags) == 0)
+                 ret = TRUE;
+         }

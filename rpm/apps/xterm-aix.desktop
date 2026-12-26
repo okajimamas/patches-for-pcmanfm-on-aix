@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Terminal
+Name[ja]=端末
+TryExec=/usr/bin/X11/xterm
+Exec=/usr/bin/X11/xterm
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;

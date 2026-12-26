@@ -1,0 +1,93 @@
+Show the new name after renaming without a file monitor; use an icon name that every theme has.
+Written by Claude Code (AI), directed by okajimamas, December 2026. License: GPL-2.0-or-later or LGPL-2.1-or-later, as the changed files.
+
+--- a/libfm/src/gtk/fm-places-model.c
++++ b/libfm/src/gtk/fm-places-model.c
+@@ -813,7 +813,7 @@
+     {
+         new_path_item(model, &it, fm_path_get_apps_menu(),
+                       FM_PLACES_ID_APPLICATIONS, _("Applications"),
+-                      "system-software-install", NULL);
++                      "applications-other", NULL);
+     }
+     else
+     {
+@@ -1021,7 +1021,7 @@
+     {
+         new_path_item(model, &it, fm_path_get_apps_menu(),
+                       FM_PLACES_ID_APPLICATIONS, _("Applications"),
+-                      "system-software-install", job);
++                      "applications-other", job);
+     }
+ 
+     if(fm_config->places_network)
+--- a/libfm/src/job/fm-file-ops-job-change-attr.c
++++ b/libfm/src/job/fm-file-ops-job-change-attr.c
+@@ -47,6 +47,7 @@
+     GFileType type;
+     gboolean ret = TRUE;
+     gboolean changed = FALSE;
++    FmPath *new_path = NULL;
+ 
+     if( !inf)
+     {
+@@ -153,6 +154,7 @@
+         }
+         else
+         {
++            new_path = fm_path_new_for_gfile(renamed);
+             g_object_unref(renamed);
+             changed = TRUE;
+         }
+@@ -227,6 +229,18 @@
+     fm_file_ops_job_emit_percent(job);
+ 
+     path = fm_path_new_for_gfile(gf);
++    if (new_path != NULL && !fm_path_equal(path, new_path))
++    {
++        /* renamed: without a file monitor nobody else tells the folder */
++        if (folder)
++            _fm_folder_event_file_deleted(folder, path);
++        if (!folder || !_fm_folder_event_file_added(folder, new_path))
++            fm_path_unref(new_path);
++        fm_path_unref(path);
++        return ret;
++    }
++    if (new_path != NULL)
++        fm_path_unref(new_path);
+     if( !fm_job_is_cancelled(fmjob) && job->recursive && type == G_FILE_TYPE_DIRECTORY)
+     {
+         GFileEnumerator* enu;
+@@ -323,7 +337,9 @@
+     {
+         gboolean ret;
+         GFile* src = fm_path_to_gfile(FM_PATH(l->data));
+-        FmFolder *folder = fm_folder_find_by_path(l->data);
++        /* the folder that shows the file, not the file itself */
++        FmPath *parent = fm_path_get_parent(FM_PATH(l->data));
++        FmFolder *folder = parent ? fm_folder_find_by_path(parent) : NULL;
+ 
+         ret = _fm_file_ops_job_change_attr_file(job, src, NULL, folder);
+         g_object_unref(src);
+--- a/libfm/src/modules/vfs-menu.c
++++ b/libfm/src/modules/vfs-menu.c
+@@ -1528,7 +1528,7 @@
+             g_file_info_set_file_type(info, G_FILE_TYPE_DIRECTORY);
+         if(g_file_attribute_matcher_matches(matcher, G_FILE_ATTRIBUTE_STANDARD_ICON))
+         {
+-            GIcon *icon = g_themed_icon_new("system-software-install");
++            GIcon *icon = g_themed_icon_new("applications-other");
+             g_file_info_set_icon(info, icon);
+             g_object_unref(icon);
+         }
+--- a/pcmanfm/src/main-win-ui.c
++++ b/pcmanfm/src/main-win-ui.c
+@@ -238,7 +238,7 @@
+         {"Desktop", "user-desktop", N_("_Desktop"), NULL, N_("Go to desktop folder"), G_CALLBACK(on_go_desktop)},
+         {"Trash", "user-trash", N_("_Trash Can"), NULL, N_("Open trash can"), G_CALLBACK(on_go_trash)},
+         {"Root", "drive-harddisk", N_("Filesyste_m Root"), NULL, N_("Go fo filesystem root"), NULL},
+-        {"Apps", "system-software-install", N_("_Applications"), NULL, N_("Go to root of applications menu folder"), G_CALLBACK(on_go_apps)},
++        {"Apps", "applications-other", N_("_Applications"), NULL, N_("Go to root of applications menu folder"), G_CALLBACK(on_go_apps)},
+         {"Computer", "computer", N_("Dev_ices"), NULL, N_("Go to list of devices connected to the computer"), G_CALLBACK(on_go_computer)},
+         {"Network", GTK_STOCK_NETWORK, N_("Net_work"), NULL, N_("Go to list of places on the network"), G_CALLBACK(on_go_network)},
+         {"Location", GTK_STOCK_JUMP_TO, N_("_Go to Location..."), "<Ctrl>L", NULL, G_CALLBACK(on_location)},

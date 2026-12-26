@@ -1,0 +1,31 @@
+pcmanfm: length of the socket address; sockaddr_un has a sun_len member on AIX.
+Written by Claude Code (AI), directed by okajimamas, December 2026. License: GPL-2.0-or-later, as the changed file.
+
+diff --git a/src/single-inst.c b/src/single-inst.c
+index b88d41e..f33f1e3 100644
+--- a/src/single-inst.c
++++ b/src/single-inst.c
+@@ -27,6 +27,7 @@
+ #include "single-inst.h"
+ 
+ #include <string.h>
++#include <stddef.h>
+ #include <sys/types.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
+@@ -188,12 +189,14 @@ SingleInstResult single_inst_init(SingleInstData* data)
+         return SINGLE_INST_ERROR;
+ 
+     /* FIXME: use abstract socket? */
++    memset(&addr, 0, sizeof(addr));
+     addr.sun_family = AF_UNIX;
+     get_socket_name(data, addr.sun_path, sizeof(addr.sun_path));
+ #ifdef SUN_LEN
+     addr_len = SUN_LEN(&addr);
+ #else
+-    addr_len = strlen(addr.sun_path) + sizeof(addr.sun_family);
++    /* sockaddr_un may have a sun_len member before sun_family (AIX, BSD) */
++    addr_len = offsetof(struct sockaddr_un, sun_path) + strlen(addr.sun_path) + 1;
+ #endif
+ 
+     /* try to connect to existing instance */

@@ -1,0 +1,155 @@
+Delete and trash folders that are not empty: ENOTEMPTY is EEXIST on AIX, and g_file_trash() of GLib 2.87.3 fails for them.
+Written by Claude Code (AI), directed by okajimamas, December 2026. License: LGPL-2.1-or-later, as the changed file.
+
+--- a/libfm/src/job/fm-file-ops-job-delete.c
++++ b/libfm/src/job/fm-file-ops-job-delete.c
+@@ -30,6 +30,12 @@
+ #include "fm-config.h"
+ #include "fm-file.h"
+ #include <glib/gi18n-lib.h>
++#include <glib/gstdio.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
+ 
+ static const char query[] =  G_FILE_ATTRIBUTE_STANDARD_TYPE","
+                                G_FILE_ATTRIBUTE_STANDARD_NAME","
+@@ -125,7 +131,9 @@
+             /* trash root gives G_IO_ERROR_PERMISSION_DENIED */
+             if(is_trash_root || /* FIXME: need to refactor this! */
+                (is_dir && !only_empty &&
+-                err->domain == G_IO_ERROR && err->code == G_IO_ERROR_NOT_EMPTY))
++                /* ENOTEMPTY and EEXIST are the same number on AIX */
++                err->domain == G_IO_ERROR && (err->code == G_IO_ERROR_NOT_EMPTY ||
++                                              err->code == G_IO_ERROR_EXISTS)))
+             {
+                 GFileEnumerator* enu;
+                 FmFolder *sub_folder;
+@@ -279,6 +287,116 @@
+     return ret;
+ }
+ 
++/* g_file_trash() of some GLib versions (such as 2.87.3) fails for every folder that
++   is not empty, and does not set an error. It has made the trash directories by then,
++   so what is left is to write the info file and to move the folder. */
++static gboolean trash_folder(GFile* gf, GError** error)
++{
++    char *path = g_file_get_path(gf), *base = NULL, *top = NULL, *trash = NULL;
++    char *info = NULL, *dest = NULL, *name, *esc, *now, *data;
++    const char* orig;
++    struct stat st, st2;
++    GDateTime* dt;
++    gboolean ret = FALSE;
++    int i, fd = -1, e = 0;
++
++    if (path == NULL || g_lstat(path, &st) != 0 || !S_ISDIR(st.st_mode))
++        goto _unsupported;
++    base = g_path_get_basename(path);
++    if (g_stat(g_get_home_dir(), &st2) == 0 && st2.st_dev == st.st_dev)
++        trash = g_build_filename(g_get_user_data_dir(), "Trash", NULL);
++    else
++    {
++        /* the topmost directory of this file system */
++        top = g_path_get_dirname(path);
++        while (strcmp(top, "/") != 0)
++        {
++            char* up = g_path_get_dirname(top);
++            if (g_stat(up, &st2) != 0 || st2.st_dev != st.st_dev)
++            {
++                g_free(up);
++                break;
++            }
++            g_free(top);
++            top = up;
++        }
++        name = g_strdup_printf("%lu", (unsigned long)geteuid());
++        trash = g_build_filename(top, ".Trash", NULL);
++        if (g_lstat(trash, &st2) == 0 && S_ISDIR(st2.st_mode) && (st2.st_mode & S_ISVTX))
++        {
++            g_free(trash);
++            trash = g_build_filename(top, ".Trash", name, NULL);
++        }
++        if (g_lstat(trash, &st2) != 0 || !S_ISDIR(st2.st_mode) || st2.st_uid != geteuid())
++        {
++            g_free(trash);
++            trash = g_strdup_printf("%s/.Trash-%s", strcmp(top, "/") ? top : "", name);
++        }
++        g_free(name);
++        if (g_lstat(trash, &st2) != 0 || !S_ISDIR(st2.st_mode) || st2.st_uid != geteuid())
++            goto _unsupported;
++    }
++
++    for (i = 1; fd < 0; i++)
++    {
++        name = i == 1 ? g_strdup(base) : g_strdup_printf("%s.%d", base, i);
++        g_free(info);
++        g_free(dest);
++        info = g_strdup_printf("%s/info/%s.trashinfo", trash, name);
++        dest = g_build_filename(trash, "files", name, NULL);
++        g_free(name);
++        /* an empty folder with this name would be replaced by rename() */
++        if (g_lstat(dest, &st2) == 0)
++            continue;
++        fd = g_open(info, O_CREAT | O_EXCL | O_WRONLY, 0600);
++        if (fd < 0 && errno != EEXIST)
++        {
++            e = errno;
++            goto _failed;
++        }
++    }
++    close(fd);
++
++    orig = path;
++    if (top != NULL) /* relative to the top directory */
++        orig += strcmp(top, "/") ? strlen(top) + 1 : 1;
++    esc = g_uri_escape_string(orig, "/", FALSE);
++    dt = g_date_time_new_now_local();
++    now = g_date_time_format(dt, "%Y-%m-%dT%H:%M:%S");
++    g_date_time_unref(dt);
++    data = g_strdup_printf("[Trash Info]\nPath=%s\nDeletionDate=%s\n", esc, now);
++    ret = g_file_set_contents(info, data, -1, error);
++    g_free(data);
++    g_free(now);
++    g_free(esc);
++    if (!ret)
++        g_unlink(info);
++    else if (g_rename(path, dest) != 0)
++    {
++        e = errno;
++        g_unlink(info);
++        ret = FALSE;
++        if (e == EXDEV)
++            goto _unsupported;
++        goto _failed;
++    }
++    goto _end;
++
++_failed:
++    g_set_error(error, G_IO_ERROR, g_io_error_from_errno(e), "%s: %s", path, g_strerror(e));
++    goto _end;
++_unsupported:
++    g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED, g_strerror(ENOTSUP));
++_end:
++    g_free(info);
++    g_free(dest);
++    g_free(trash);
++    g_free(top);
++    g_free(base);
++    g_free(path);
++    return ret;
++}
++
+ gboolean _fm_file_ops_job_trash_run(FmFileOpsJob* job)
+ {
+     gboolean ret = TRUE;
+@@ -363,6 +481,8 @@
+         if(!ret)
+         {
+             ret = g_file_trash(gf, fm_job_get_cancellable(fmjob), &err);
++            if (!ret && err == NULL)
++                ret = trash_folder(gf, &err);
+             if (ret && parent_folder)
+                 _fm_folder_event_file_deleted(parent_folder, path);
+             /* FIXME: signal trash:/// that file added there */

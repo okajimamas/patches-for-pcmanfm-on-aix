@@ -1,0 +1,4 @@
+# NAME  COMMIT  ADDRESS
+pcmanfm 5d5859c00a94e2d05df7e645503c112f2503a45e https://github.com/lxde/pcmanfm
+libfm 417cebe64330d5eea0d0e0a6461c26c96573320a https://github.com/lxde/libfm
+menu-cache 70e45065178032a186a998440dd577f4f1a8b087 https://github.com/lxde/menu-cache
