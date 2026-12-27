@@ -85,9 +85,9 @@ are welcome: please open an issue.
 
 | Part | Origin | Author | License |
 |---|---|---|---|
-| PCManFM (not included) | [lxde/pcmanfm](https://github.com/lxde/pcmanfm) | Hong Jen Yee and others | GPL-2.0-or-later |
+| PCManFM (not included) | [lxde/pcmanfm](https://github.com/lxde/pcmanfm) | Hong Jen Yee and others | GPL-2.0-or-later; `src/gseal-gtk-compat.h` LGPL-2.1-or-later |
 | libfm (not included) | [lxde/libfm](https://github.com/lxde/libfm) | Hong Jen Yee, Andriy Grytsenko and others | file by file: GPL-2.0-or-later, LGPL-2.1-or-later or LGPL-2.0-or-later |
-| menu-cache (not included) | [lxde/menu-cache](https://github.com/lxde/menu-cache) | Hong Jen Yee, Jürgen Hötzel, Andriy Grytsenko | LGPL-2.1-or-later |
+| menu-cache (not included) | [lxde/menu-cache](https://github.com/lxde/menu-cache) | Hong Jen Yee, Jürgen Hötzel, Andriy Grytsenko | LGPL-2.1-or-later; the test program `test.c` GPL-2.0-or-later |
 | `patches/pcmanfm-aix.patch`, `patches/libfm-aix.patch` | this project | okajimamas, written with Claude Code | GPL-2.0-or-later |
 | `patches/menu-cache-aix.patch`, `patches/0002-*` | this project | okajimamas, written with Claude Code | LGPL-2.1-or-later |
 | `patches/0001-*` | this project | okajimamas, written with Claude Code | as each changed file: GPL-2.0-or-later or LGPL-2.1-or-later |

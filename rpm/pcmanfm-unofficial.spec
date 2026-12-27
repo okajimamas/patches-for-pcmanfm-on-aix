@@ -20,7 +20,7 @@ Name:           pcmanfm-unofficial
 Version:        1.4.0
 Release:        1
 Summary:        File manager (unofficial AIX port of PCManFM)
-License:        GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT
+License:        GPL-2.0-or-later AND LGPL-2.1-or-later AND LGPL-2.0-or-later AND MIT
 URL:            https://github.com/lxde/pcmanfm
 Group:          Applications/File
 Vendor:         %{vendor}
